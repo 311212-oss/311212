@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>化學元素智慧查詢系統</title>
+    <!-- 引入 Noto Sans TC 字型以優化繁體中文顯示 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2a9d8f;
+            --primary-dark: #264653;
+            --accent-color: #e9c46a;
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #2b2d42;
+            --text-light: #8d99ae;
+            --success: #2a9d8f;
+            --error: #e76f51;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        /* Navigation */
+        .main-nav {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: white;
+            padding: 5px;
+            border-radius: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--text-light);
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .nav-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 4px rgba(42, 157, 143, 0.3);
+        }
+
+        .nav-btn:hover:not(.active) {
+            background-color: #f0f4f8;
+            color: var(--primary-dark);
+        }
+
+        /* Views Container */
+        .view-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .view-section.active-view {
+            display: flex;
+        }
+
+        /* Search Container */
+        .search-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            transition: transform 0.2s;
+        }
+
+        .search-container:focus-within {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        button#search-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        button#search-btn:hover {
+            background-color: #21867a;
+        }
+
+        /* Result Area */
+        #result-area {
+            width: 100%;
+            max-width: 800px;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .element-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+        }
+
+        /* Left Side: Visual & Basic Info */
+        .visual-section {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            text-align: center;
+            min-height: 350px;
+        }
+
+        .atomic-number {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 1.2rem;
+            opacity: 0.8;
+            font-weight: bold;
+        }
+
+        .symbol {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-top: 220px;
+            margin-bottom: 5px;
+            text-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 2;
+        }
+
+        .element-name {
+            font-size: 1.8rem;
+            font-weight: 500;
+            position: relative;
+            z-index: 2;
+        }
+
+        .en-name {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 5px;
+            font-style: italic;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Atom Animation */
+        .atom-container {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .nucleus {
+            width: 16px;
+            height: 16px;
+            background-color: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+            z-index: 10;
+            position: absolute;
+        }
+
+        .orbit {
+            position: absolute;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .electron {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--accent-color);
+        }
+
+        @keyframes rotate-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes rotate-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+        /* Right Side: Details */
+        .info-section {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .info-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .compounds-section {
+            margin-top: 10px;
+        }
+
+        .compounds-section h3 {
+            font-size: 1.1rem;
+            color: var(--primary-dark);
+            margin-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 5px;
+        }
+
+        .compound-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            background-color: #e0f2f1;
+            color: #00695c;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Quiz Styles */
+        .quiz-container {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .score-box {
+            background: #f0f4f8;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: var(--primary-dark);
+        }
+
+        .question-box {
+            font-size: 1.4rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 30px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-main);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background: #f0fdfa;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        .quiz-feedback {
+            margin-top: 20px;
+            height: 40px;
+            font-weight: bold;
+        }
+        
+        #next-q-btn {
+            margin-top: 10px;
+            background-color: var(--primary-dark);
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: none; /* Hidden until answer is picked */
+        }
+
+        .empty-state, .error-state {
+            text-align: center;
+            color: var(--text-light);
+            margin-top: 50px;
+            padding: 20px;
+        }
+        
+        .error-state {
+            color: #ef476f;
+        }
+
+        @media (max-width: 768px) {
+            .element-card { grid-template-columns: 1fr; }
+            .visual-section { padding: 40px 20px; min-height: 300px; }
+            .atom-container { width: 240px; height: 240px; top: 35%; }
+            .symbol { margin-top: 180px; }
+            .options-grid { grid-template-columns: 1fr; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>化學元素智慧查詢</h1>
+        <p class="subtitle">學習元素週期表的最佳夥伴</p>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <button class="nav-btn active" onclick="switchView('search')">元素查詢</button>
+        <button class="nav-btn" onclick="switchView('quiz')">隨堂小考</button>
+    </nav>
+
+    <!-- View 1: Search Section -->
+    <div id="view-search" class="view-section active-view">
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="請輸入元素符號或中文名稱 (例如: H, 氫, Fe, 鐵)..." autocomplete="off">
+            <button id="search-btn">查詢</button>
+        </div>
+
+        <!-- Initial Message -->
+        <div id="message-area" class="empty-state">
+            請在上方輸入化學元素符號開始查詢
+        </div>
+
+        <!-- Result Card -->
+        <div id="result-area">
+            <div class="element-card">
+                <div class="visual-section">
+                    <span class="atomic-number" id="display-number">1</span>
+                    <div class="atom-container" id="atom-visual-container"></div>
+                    <div class="symbol" id="display-symbol">H</div>
+                    <div class="element-name" id="display-name">氫</div>
+                    <div class="en-name" id="display-en-name">Hydrogen</div>
+                </div>
+                
+                <div class="info-section">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">原子量</div>
+                            <div class="info-value" id="display-mass">1.008</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">分類</div>
+                            <div class="info-value" id="display-category">非金屬</div>
+                        </div>
+                        <div class="info-item" style="grid-column: 1 / -1;">
+                            <div class="info-label">電子組態</div>
+                            <div class="info-value" id="display-config">1s¹</div>
+                        </div>
+                    </div>
+
+                    <div class="compounds-section">
+                        <h3>常見化合物 / 用途</h3>
+                        <div class="compound-tags" id="display-compounds"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View 2: Quiz Section -->
+    <div id="view-quiz" class="view-section">
+        <div class="quiz-container">
+            <div class="quiz-header">
+                <span>隨堂測驗</span>
+                <span class="score-box">得分: <span id="score-val">0</span></span>
+            </div>
+            
+            <div class="question-box" id="quiz-question">
+                題目載入中...
+            </div>
+
+            <div class="options-grid" id="quiz-options">
+                <!-- Options injected by JS -->
+            </div>
+
+            <div class="quiz-feedback" id="quiz-feedback"></div>
+            <button id="next-q-btn" onclick="nextQuestion()">下一題</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心資料庫 ---
+        const elementsDB = {
+            "h": { number: 1, symbol: "H", name: "氫", en: "Hydrogen", mass: "1.008", category: "非金屬", config: "1s¹", shells: [1], compounds: ["H₂O (水)", "NH₃ (氨)", "CH₄ (甲烷)", "H₂O₂ (雙氧水)"] },
+            "he": { number: 2, symbol: "He", name: "氦", en: "Helium", mass: "4.0026", category: "貴氣體", config: "1s²", shells: [2], compounds: ["無 (惰性氣體)", "極低溫冷卻劑", "氣球填充"] },
+            "li": { number: 3, symbol: "Li", name: "鋰", en: "Lithium", mass: "6.94", category: "鹼金屬", config: "[He] 2s¹", shells: [2, 1], compounds: ["LiCoO₂ (鋰電池)", "Li₂CO₃ (碳酸鋰)", "LiOH"] },
+            "be": { number: 4, symbol: "Be", name: "鈹", en: "Beryllium", mass: "9.0122", category: "鹼土金屬", config: "[He] 2s²", shells: [2, 2], compounds: ["BeO (氧化鈹)", "BeCl₂", "合金材料"] },
+            "b": { number: 5, symbol: "B", name: "硼", en: "Boron", mass: "10.81", category: "類金屬", config: "[He] 2s² 2p¹", shells: [2, 3], compounds: ["H₃BO₃ (硼酸)", "Na₂B₄O₇ (硼砂)", "BN (氮化硼)"] },
+            "c": { number: 6, symbol: "C", name: "碳", en: "Carbon", mass: "12.011", category: "非金屬", config: "[He] 2s² 2p²", shells: [2, 4], compounds: ["CO₂ (二氧化碳)", "C₆H₁₂O₆ (葡萄糖)", "CH₄", "鑽石/石墨"] },
+            "n": { number: 7, symbol: "N", name: "氮", en: "Nitrogen", mass: "14.007", category: "非金屬", config: "[He] 2s² 2p³", shells: [2, 5], compounds: ["NH₃ (氨)", "HNO₃ (硝酸)", "N₂ (氮氣)", "TNT"] },
+            "o": { number: 8, symbol: "O", name: "氧", en: "Oxygen", mass: "15.999", category: "非金屬", config: "[He] 2s² 2p⁴", shells: [2, 6], compounds: ["H₂O (水)", "CO₂", "SiO₂ (二氧化矽)", "O₃ (臭氧)"] },
+            "f": { number: 9, symbol: "F", name: "氟", en: "Fluorine", mass: "18.998", category: "鹵素", config: "[He] 2s² 2p⁵", shells: [2, 7], compounds: ["HF (氫氟酸)", "NaF (氟化鈉)", "特氟龍"] },
+            "ne": { number: 10, symbol: "Ne", name: "氖", en: "Neon", mass: "20.180", category: "貴氣體", config: "[He] 2s² 2p⁶", shells: [2, 8], compounds: ["無 (霓虹燈)", "高電壓指示燈"] },
+            "na": { number: 11, symbol: "Na", name: "鈉", en: "Sodium", mass: "22.990", category: "鹼金屬", config: "[Ne] 3s¹", shells: [2, 8, 1], compounds: ["NaCl (食鹽)", "NaOH (燒鹼)", "NaHCO₃ (小蘇打)"] },
+            "mg": { number: 12, symbol: "Mg", name: "鎂", en: "Magnesium", mass: "24.305", category: "鹼土金屬", config: "[Ne] 3s²", shells: [2, 8, 2], compounds: ["MgO", "MgCl₂", "Mg(OH)₂ (胃乳)", "葉綠素核心"] },
+            "al": { number: 13, symbol: "Al", name: "鋁", en: "Aluminium", mass: "26.982", category: "貧金屬", config: "[Ne] 3s² 3p¹", shells: [2, 8, 3], compounds: ["Al₂O₃ (氧化鋁)", "AlCl₃", "明礬"] },
+            "si": { number: 14, symbol: "Si", name: "矽", en: "Silicon", mass: "28.085", category: "類金屬", config: "[Ne] 3s² 3p²", shells: [2, 8, 4], compounds: ["SiO₂ (石英/玻璃)", "SiC (碳化矽)", "半導體晶圓"] },
+            "p": { number: 15, symbol: "P", name: "磷", en: "Phosphorus", mass: "30.974", category: "非金屬", config: "[Ne] 3s² 3p³", shells: [2, 8, 5], compounds: ["H₃PO₄ (磷酸)", "ATP (能量分子)", "Ca₃(PO₄)₂"] },
+            "s": { number: 16, symbol: "S", name: "硫", en: "Sulfur", mass: "32.06", category: "非金屬", config: "[Ne] 3s² 3p⁴", shells: [2, 8, 6], compounds: ["H₂SO₄ (硫酸)", "H₂S", "SO₂"] },
+            "cl": { number: 17, symbol: "Cl", name: "氯", en: "Chlorine", mass: "35.45", category: "鹵素", config: "[Ne] 3s² 3p⁵", shells: [2, 8, 7], compounds: ["NaCl", "HCl (鹽酸)", "漂白水"] },
+            "ar": { number: 18, symbol: "Ar", name: "氬", en: "Argon", mass: "39.948", category: "貴氣體", config: "[Ne] 3s² 3p⁶", shells: [2, 8, 8], compounds: ["無 (保護氣體)", "氬焊"] },
+            "k": { number: 19, symbol: "K", name: "鉀", en: "Potassium", mass: "39.098", category: "鹼金屬", config: "[Ar] 4s¹", shells: [2, 8, 8, 1], compounds: ["KCl", "KNO₃ (硝石)", "KOH"] },
+            "ca": { number: 20, symbol: "Ca", name: "鈣", en: "Calcium", mass: "40.078", category: "鹼土金屬", config: "[Ar] 4s²", shells: [2, 8, 8, 2], compounds: ["CaCO₃ (大理石)", "CaO (生石灰)", "CaSO₄ (石膏)"] },
+            "fe": { number: 26, symbol: "Fe", name: "鐵", en: "Iron", mass: "55.845", category: "過渡金屬", config: "[Ar] 3d⁶ 4s²", shells: [2, 8, 14, 2], compounds: ["Fe₂O₃ (鐵鏽)", "Fe₃C (鋼)", "血紅素"] },
+            "cu": { number: 29, symbol: "Cu", name: "銅", en: "Copper", mass: "63.546", category: "過渡金屬", config: "[Ar] 3d¹⁰ 4s¹", shells: [2, 8, 18, 1], compounds: ["CuO", "CuSO₄ (藍礬)", "黃銅/青銅合金"] },
+            "zn": { number: 30, symbol: "Zn", name: "鋅", en: "Zinc", mass: "65.38", category: "過渡金屬", config: "[Ar] 3d¹⁰ 4s²", shells: [2, 8, 18, 2], compounds: ["ZnO (防曬/藥膏)", "ZnCl₂", "鍍鋅鐵"] },
+            "ag": { number: 47, symbol: "Ag", name: "銀", en: "Silver", mass: "107.87", category: "過渡金屬", config: "[Kr] 4d¹⁰ 5s¹", shells: [2, 8, 18, 18, 1], compounds: ["AgNO₃", "AgBr (感光材料)", "飾品"] },
+            "au": { number: 79, symbol: "Au", name: "金", en: "Gold", mass: "196.97", category: "過渡金屬", config: "[Xe] 4f¹⁴ 5d¹⁰ 6s¹", shells: [2, 8, 18, 32, 18, 1], compounds: ["AuCl₃", "王水溶解物", "電子接點"] },
+            "hg": { number: 80, symbol: "Hg", name: "汞", en: "Mercury", mass: "200.59", category: "過渡金屬", config: "[Xe] 4f¹⁴ 5d¹⁰ 6s²", shells: [2, 8, 18, 32, 18, 2], compounds: ["HgS (硃砂)", "合金(汞齊)", "溫度計"] },
+            "pb": { number: 82, symbol: "Pb", name: "鉛", en: "Lead", mass: "207.2", category: "貧金屬", config: "[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²", shells: [2, 8, 18, 32, 18, 4], compounds: ["PbO₂ (鉛蓄電池)", "防輻射屏蔽"] },
+            "u": { number: 92, symbol: "U", name: "鈾", en: "Uranium", mass: "238.03", category: "錒系元素", config: "[Rn] 5f³ 6d¹ 7s²", shells: [2, 8, 18, 32, 21, 9, 2], compounds: ["UO₂ (核燃料)", "UF₆"] }
+        };
+
+        // DOM Elements
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const resultArea = document.getElementById('result-area');
+        const messageArea = document.getElementById('message-area');
+        const atomContainer = document.getElementById('atom-visual-container');
+
+        // Display Elements
+        const elNumber = document.getElementById('display-number');
+        const elSymbol = document.getElementById('display-symbol');
+        const elName = document.getElementById('display-name');
+        const elEnName = document.getElementById('display-en-name');
+        const elMass = document.getElementById('display-mass');
+        const elCategory = document.getElementById('display-category');
+        const elConfig = document.getElementById('display-config');
+        const elCompounds = document.getElementById('display-compounds');
+
+        // View Management
+        function switchView(viewName) {
+            // Update Navigation Buttons
+            const buttons = document.querySelectorAll('.nav-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+
+            if (viewName === 'search') {
+                buttons[0].classList.add('active');
+                document.getElementById('view-search').classList.add('active-view');
+                // Reset search state
+                resetSearch();
+            } else if (viewName === 'quiz') {
+                buttons[1].classList.add('active');
+                document.getElementById('view-quiz').classList.add('active-view');
+                // Start a new question if entering quiz mode
+                nextQuestion(); 
+            }
+        }
+
+        function resetSearch() {
+            searchInput.value = '';
+            resultArea.style.display = 'none';
+            messageArea.style.display = 'block';
+            messageArea.innerHTML = '請在上方輸入化學元素符號開始查詢';
+            messageArea.className = 'empty-state';
+            searchInput.focus();
+        }
+
+        // --- Search Functionality ---
+        function searchElement() {
+            const query = searchInput.value.trim(); 
+            if (!query) {
+                showError("請輸入內容");
+                return;
+            }
+
+            let data = elementsDB[query.toLowerCase()];
+            if (!data) {
+                for (let key in elementsDB) {
+                    if (elementsDB[key].name === query) {
+                        data = elementsDB[key];
+                        break;
+                    }
+                }
+            }
+
+            if (data) {
+                renderData(data);
+                showResult();
+            } else {
+                showError(`找不到 "${query}" 的相關資訊。<br><small>請確認輸入正確的化學符號或中文名稱</small>`);
+            }
+        }
+
+        function renderData(data) {
+            elNumber.textContent = data.number;
+            elSymbol.textContent = data.symbol;
+            elName.textContent = data.name;
+            elEnName.textContent = data.en;
+            elMass.textContent = data.mass;
+            elCategory.textContent = data.category;
+            elConfig.textContent = data.config;
+
+            elCompounds.innerHTML = '';
+            data.compounds.forEach(comp => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.textContent = comp;
+                elCompounds.appendChild(span);
+            });
+            drawAtom(data.shells);
+        }
+
+        function drawAtom(shells) {
+            atomContainer.innerHTML = '';
+            const nucleus = document.createElement('div');
+            nucleus.className = 'nucleus';
+            atomContainer.appendChild(nucleus);
+
+            if (!shells || shells.length === 0) return;
+
+            const maxRadius = 140; 
+            const minRadius = 30;  
+            const shellCount = shells.length;
+            let radiusStep = 25;
+            if (shellCount > 4) radiusStep = (maxRadius - minRadius) / (shellCount - 1);
+            if (radiusStep < 15) radiusStep = 15;
+
+            shells.forEach((electronCount, shellIndex) => {
+                const radius = minRadius + (shellIndex * radiusStep);
+                const size = radius * 2;
+                
+                const orbit = document.createElement('div');
+                orbit.className = 'orbit';
+                orbit.style.width = `${size}px`;
+                orbit.style.height = `${size}px`;
+                
+                const duration = 4 + (shellIndex * 2); 
+                const direction = shellIndex % 2 === 0 ? 'rotate-cw' : 'rotate-ccw';
+                orbit.style.animation = `${direction} ${duration}s linear infinite`;
+
+                const angleStep = 360 / electronCount;
+                for (let i = 0; i < electronCount; i++) {
+                    const electron = document.createElement('div');
+                    electron.className = 'electron';
+                    electron.style.top = '50%';
+                    electron.style.left = '50%';
+                    electron.style.marginTop = '-4px';
+                    electron.style.marginLeft = '-4px';
+                    electron.style.transform = `rotate(${i * angleStep}deg) translate(${size/2}px)`;
+                    orbit.appendChild(electron);
+                }
+                atomContainer.appendChild(orbit);
+            });
+        }
+
+        function showResult() {
+            resultArea.style.display = 'block';
+            messageArea.style.display = 'none';
+        }
+
+        function showError(msg) {
+            resultArea.style.display = 'none';
+            messageArea.innerHTML = msg;
+            messageArea.className = 'error-state';
+            messageArea.style.display = 'block';
+        }
+
+        // --- Quiz Functionality ---
+        let currentScore = 0;
+        let isAnswered = false;
+        let currentQuestion = null;
+
+        const keys = Object.keys(elementsDB);
+
+        function nextQuestion() {
+            isAnswered = false;
+            document.getElementById('next-q-btn').style.display = 'none';
+            document.getElementById('quiz-feedback').textContent = '';
+            document.getElementById('quiz-feedback').style.color = 'inherit';
+
+            // Randomly select correct answer
+            const randomKey = keys[Math.floor(Math.random() * keys.length)];
+            const correctData = elementsDB[randomKey];
+            currentQuestion = { key: randomKey, data: correctData };
+
+            // Determine question type (0: Symbol->Name, 1: Name->Symbol)
+            const qType = Math.random() > 0.5 ? 0 : 1;
+            
+            const qBox = document.getElementById('quiz-question');
+            
+            let options = [];
+            // Add correct answer
+            options.push(correctData);
+
+            // Add 3 distractors
+            while(options.length < 4) {
+                const randKey = keys[Math.floor(Math.random() * keys.length)];
+                if (!options.find(o => o.symbol === elementsDB[randKey].symbol)) {
+                    options.push(elementsDB[randKey]);
+                }
+            }
+
+            // Shuffle options
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            if (qType === 0) {
+                qBox.textContent = `${correctData.symbol} 是什麼元素？`;
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = `${opt.name} (${opt.en})`;
+                    btn.onclick = () => checkAnswer(btn, opt.symbol === correctData.symbol);
+                    optionsContainer.appendChild(btn);
+                });
+            } else {
+                qBox.textContent = `「${correctData.name}」的化學符號是？`;
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = opt.symbol;
+                    btn.onclick = () => checkAnswer(btn, opt.symbol === correctData.symbol);
+                    optionsContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function checkAnswer(btn, isCorrect) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const feedback = document.getElementById('quiz-feedback');
+            const scoreEl = document.getElementById('score-val');
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedback.textContent = '答對了！太棒了！';
+                feedback.style.color = 'var(--success)';
+                currentScore += 10;
+            } else {
+                btn.classList.add('wrong');
+                feedback.textContent = `答錯了！正確答案是 ${currentQuestion.data.name} (${currentQuestion.data.symbol})`;
+                feedback.style.color = 'var(--error)';
+                
+                // Highlight correct one
+                const buttons = document.querySelectorAll('.option-btn');
+                buttons.forEach(b => {
+                    if (b.textContent.includes(currentQuestion.data.name) || b.textContent === currentQuestion.data.symbol) {
+                        b.classList.add('correct');
+                    }
+                });
+            }
+            
+            scoreEl.textContent = currentScore;
+            document.getElementById('next-q-btn').style.display = 'inline-block';
+        }
+
+        // Listeners
+        searchBtn.addEventListener('click', searchElement);
+        searchInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') searchElement();
+        });
+
+        // Init
+        window.onload = () => {
+            searchInput.focus();
+        };
+
+    </script>
+</body>
+</html>
